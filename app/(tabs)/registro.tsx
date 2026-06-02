@@ -1,13 +1,3 @@
-/**
- * Tela Registrar Ocorrência — diário privado e local.
- *
- * Espaço seguro para a pessoa registrar relatos (data, local, descrição,
- * testemunhas) que servem como memória técnica para futuras denúncias.
- *
- * Privacidade: tudo é salvo SOMENTE no dispositivo, via `useOcorrencias`
- * (AsyncStorage). Nada é enviado para a internet.
- */
-
 import React, { useState } from 'react';
 import {
   Alert,
@@ -22,12 +12,15 @@ import { Card } from '@/components/base/Card';
 import { ScreenScaffold } from '@/components/molecules/ScreenScaffold';
 import { SectionHeader } from '@/components/molecules/SectionHeader';
 import { useOcorrencias } from '@/hooks/useOcorrencias';
+import { useAuth } from '@/context/AuthContext';
+import { salvarOcorrencia } from '@/lib/db';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 
 const VAZIO = { data: '', local: '', descricao: '', testemunhas: '' };
 
 export default function RegistroScreen() {
   const { ocorrencias, adicionar, remover } = useOcorrencias();
+  const { user, obterNomeParaSalvar } = useAuth();
   const [form, setForm] = useState(VAZIO);
   const [salvando, setSalvando] = useState(false);
 
@@ -40,12 +33,19 @@ export default function RegistroScreen() {
       return;
     }
     setSalvando(true);
-    await adicionar({
+
+    const registro = await adicionar({
       data: form.data.trim(),
       local: form.local.trim(),
       descricao: form.descricao.trim(),
       testemunhas: form.testemunhas.trim(),
     });
+
+    const nome = await obterNomeParaSalvar();
+    if (nome !== null) {
+      await salvarOcorrencia(registro, user?.id ?? null, nome);
+    }
+
     setForm(VAZIO);
     setSalvando(false);
   };
@@ -62,15 +62,13 @@ export default function RegistroScreen() {
       titulo="Registrar ocorrência"
       subtitulo="Um diário privado para guardar o que aconteceu."
     >
-      {/* Aviso de privacidade */}
       <View style={styles.privacy}>
         <Lock size={16} color={Colors.success} />
         <Text style={styles.privacyText}>
-          Seus registros ficam apenas neste aparelho.
+          Seus registros ficam neste aparelho e, se conectado, também na nuvem.
         </Text>
       </View>
 
-      {/* Formulário */}
       <Card style={styles.form}>
         <Field
           label="Quando aconteceu?"
@@ -111,7 +109,6 @@ export default function RegistroScreen() {
         </AnimatedPressable>
       </Card>
 
-      {/* Registros salvos */}
       <View>
         <SectionHeader titulo={`Registros salvos (${ocorrencias.length})`} />
         {ocorrencias.length === 0 ? (
@@ -150,7 +147,6 @@ export default function RegistroScreen() {
   );
 }
 
-// Campo de formulário rotulado e acessível.
 function Field({
   label,
   multiline,

@@ -1,11 +1,4 @@
-/**
- * Tela interativa de quiz (rota dinâmica /quiz/[id]).
- *
- * Fluxo: para cada pergunta o usuário escolhe uma opção, recebe feedback
- * visual (acerto/erro) + explicação, avança e, ao final, vê a pontuação.
- */
-
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,23 +7,28 @@ import { AnimatedPressable } from '@/components/base/AnimatedPressable';
 import { Card } from '@/components/base/Card';
 import { DetailHeader } from '@/components/molecules/DetailHeader';
 import { quizzes } from '@/constants/content';
+import { useAuth } from '@/context/AuthContext';
+import { salvarResultadoQuiz } from '@/lib/db';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 
 export default function QuizScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const quiz = useMemo(() => quizzes.find((q) => q.id === id), [id]);
+  const { user, obterNomeParaSalvar } = useAuth();
 
   const [indice, setIndice] = useState(0);
   const [selecionada, setSelecionada] = useState<number | null>(null);
   const [acertos, setAcertos] = useState(0);
   const [finalizado, setFinalizado] = useState(false);
+  const jaSlvouRef = useRef(false);
 
   const reiniciar = useCallback(() => {
     setIndice(0);
     setSelecionada(null);
     setAcertos(0);
     setFinalizado(false);
+    jaSlvouRef.current = false;
   }, []);
 
   const responder = useCallback(
@@ -53,6 +51,27 @@ export default function QuizScreen() {
     setIndice((i) => i + 1);
     setSelecionada(null);
   }, [quiz, indice]);
+
+  // Salva o resultado no Supabase ao finalizar o quiz.
+  useEffect(() => {
+    if (!finalizado || !quiz || jaSlvouRef.current) return;
+    jaSlvouRef.current = true;
+    const total = quiz.perguntas.length;
+    const pct = Math.round((acertos / total) * 100);
+    obterNomeParaSalvar().then((nome) => {
+      if (nome === null) return;
+      salvarResultadoQuiz({
+        userId: user?.id ?? null,
+        nomeUsuario: nome,
+        quizId: quiz.id,
+        quizTitulo: quiz.titulo,
+        acertos,
+        total,
+        percentagem: pct,
+      });
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finalizado]);
 
   if (!quiz) {
     return (
@@ -118,7 +137,6 @@ export default function QuizScreen() {
     >
       <DetailHeader titulo={quiz.titulo} />
 
-      {/* Progresso */}
       <View style={styles.progressRow}>
         <Text style={styles.progressLabel}>
           Pergunta {indice + 1} de {quiz.perguntas.length}
@@ -141,8 +159,6 @@ export default function QuizScreen() {
         {pergunta.opcoes.map((opcao, i) => {
           const correta = i === pergunta.correta;
           const escolhida = i === selecionada;
-
-          // Estado visual após responder.
           const mostrarCerta = respondida && correta;
           const mostrarErrada = respondida && escolhida && !correta;
 

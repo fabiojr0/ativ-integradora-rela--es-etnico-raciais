@@ -12,7 +12,7 @@
  * definidos em `components/`.
  */
 
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   Alert,
   Linking,
@@ -23,20 +23,30 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronRight } from 'lucide-react-native';
+import { ChevronRight, UserRound } from 'lucide-react-native';
 
 import { AnimatedPressable } from '@/components/base/AnimatedPressable';
 import { Card } from '@/components/base/Card';
 import { ContentCard } from '@/components/molecules/ContentCard';
 import { EmergencyButton } from '@/components/molecules/EmergencyButton';
+import { PerfilModal } from '@/components/molecules/PerfilModal';
 import { SectionHeader } from '@/components/molecules/SectionHeader';
 import { TipOfDayCard } from '@/components/molecules/TipOfDayCard';
+import { useAuth } from '@/context/AuthContext';
 import { acessosRapidos, artigosDestaque, dicaDoDia } from '@/constants/content';
-import { Colors, Spacing, Typography } from '@/constants/theme';
+import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { user, nomeAnonimo } = useAuth();
+  const [perfilVisivel, setPerfilVisivel] = useState(false);
+
+  const inicial = (
+    (user?.user_metadata?.nome_completo as string | undefined) ??
+    nomeAnonimo ??
+    ''
+  ).trim().charAt(0).toUpperCase() || null;
 
   // Ação do botão de emergência: oferece ligar para o Disque 100
   // ou abrir a central de apoio.
@@ -69,15 +79,31 @@ export default function HomeScreen() {
       showsVerticalScrollIndicator={false}
     >
       {/* 1. Cabeçalho */}
-      <View style={styles.header}>
-        <Text style={styles.kicker}>Raízes</Text>
-        <Text style={styles.title}>
-          Conhecimento que combate o racismo
-        </Text>
-        <Text style={styles.subtitle}>
-          Aprenda, conheça seus direitos e encontre apoio — tudo em um só lugar.
-        </Text>
+      <View style={styles.headerRow}>
+        <View style={styles.headerTexts}>
+          <Text style={styles.kicker}>AfroConecta</Text>
+          <Text style={styles.title}>
+            Conhecimento que combate o racismo
+          </Text>
+          <Text style={styles.subtitle}>
+            Aprenda, conheça seus direitos e encontre apoio — tudo em um só lugar.
+          </Text>
+        </View>
+
+        <AnimatedPressable
+          onPress={() => setPerfilVisivel(true)}
+          style={styles.avatarBtn}
+          accessibilityLabel="Abrir perfil"
+        >
+          {inicial ? (
+            <Text style={styles.avatarLetra}>{inicial}</Text>
+          ) : (
+            <UserRound size={22} color={Colors.white} />
+          )}
+        </AnimatedPressable>
       </View>
+
+      <PerfilModal visivel={perfilVisivel} onFechar={() => setPerfilVisivel(false)} />
 
       {/* 2. Acesso rápido para denúncia */}
       <EmergencyButton onPress={handleEmergencia} />
@@ -132,7 +158,22 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.cloud },
   content: { paddingHorizontal: Spacing.lg, gap: Spacing.xl },
-  header: { gap: Spacing.xs },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.md,
+  },
+  headerTexts: { flex: 1, gap: Spacing.xs },
+  avatarBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.institutional,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  avatarLetra: { ...Typography.bodyStrong, color: Colors.white },
   kicker: {
     ...Typography.caption,
     color: Colors.terracotta,

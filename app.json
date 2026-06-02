@@ -1,22 +1,26 @@
 {
   "expo": {
-    "name": "Raízes",
-    "slug": "raizes-app",
+    "name": "AfroConecta",
+    "slug": "afroconecta-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "scheme": "raizes",
+    "scheme": "afroconecta",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
+    "icon": "./assets/afroconectalogo.png",
     "splash": {
+      "image": "./assets/afroconectalogo.png",
       "resizeMode": "contain",
       "backgroundColor": "#F4F4F1"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "icon": "./assets/afroconectalogo.png"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#1F4E79"
+        "foregroundImage": "./assets/afroconectalogo.png",
+        "backgroundColor": "#F4F4F1"
       }
     },
     "web": {
